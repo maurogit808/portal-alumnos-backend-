@@ -17,7 +17,7 @@ const app = express();
 const corsOptions = {
   origin: [
     'http://localhost:5173', // Tu entorno local de desarrollo
-    'https://tu-proyecto-en-vercel.vercel.app' // ¡CAMBIÁ ESTO POR LA URL REAL DE VERCEL!
+    'https://portal-alumnos-frontend.vercel.app' // ¡CAMBIÁ ESTO POR LA URL REAL DE VERCEL!
   ],
   methods: ['GET', 'POST', 'PUT', 'DELETE'],
   credentials: true
