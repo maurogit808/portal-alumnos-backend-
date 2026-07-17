@@ -1,10 +1,11 @@
 const alumnoService = require('../services/alumno.service');
+const { success, error } = require('../utils/response');
 
 // Listar todos los alumnos
 const list = async (req, res, next) => {
   try {
     const items = await alumnoService.list();
-    res.json(items);
+    success(res, items, 'Lista de alumnos obtenida correctamente');
   } catch (e) {
     next(e);
   }
@@ -15,9 +16,9 @@ const get = async (req, res, next) => {
   try {
     const item = await alumnoService.get(req.params.id);
     if (!item) {
-      return res.status(404).json({ message: 'Alumno no encontrado.' });
+      return error(res, 'Alumno no encontrado.', 404);
     }
-    res.json(item);
+    success(res, item, 'Alumno encontrado');
   } catch (e) {
     next(e);
   }
@@ -26,24 +27,13 @@ const get = async (req, res, next) => {
 // Crear un alumno nuevo
 const create = async (req, res, next) => {
   try {
-    const { nombre, apellido, dni, curso } = req.body;
-
-    // 1. Validar campos requeridos
-    if (!nombre?.trim() || !apellido?.trim() || !dni) {
-      return res.status(400).json({ message: 'Nombre, apellido y DNI son campos obligatorios.' });
-    }
-
-    // 2. Validar que el DNI sea numérico
-    if (isNaN(Number(dni))) {
-      return res.status(400).json({ message: 'El DNI debe contener solo números.' });
-    }
-
+    // Validaciones movidas al middleware 'validatorHandler' en routes
     const item = await alumnoService.create(req.body);
-    res.status(201).json(item);
+    success(res, item, 'Alumno creado exitosamente.', 201);
   } catch (e) {
-    // 3. Capturar error de índice único (DNI Duplicado) común en SQL/NoSQL
-    if (e.code === 'ER_DUP_ENTRY' || e.name === 'SequelizeUniqueConstraintError' || e.code === 11000) {
-      return res.status(400).json({ message: 'Ya existe un alumno registrado con ese DNI.' });
+    // Captura de error de duplicado (código 11000 para MongoDB)
+    if (e.code === 11000) {
+      return error(res, 'Ya existe un alumno registrado con ese DNI.', 400);
     }
     next(e);
   }
@@ -52,30 +42,15 @@ const create = async (req, res, next) => {
 // Editar datos del alumno
 const update = async (req, res, next) => {
   try {
-    const { dni, nombre, apellido } = req.body;
-
-    // Evitar que guarden textos vacíos si intentan editar vaciando los campos
-    if (nombre !== undefined && !nombre.trim()) {
-      return res.status(400).json({ message: 'El nombre no puede quedar vacío.' });
-    }
-    if (apellido !== undefined && !apellido.trim()) {
-      return res.status(400).json({ message: 'El apellido no puede quedar vacío.' });
-    }
-
-    if (dni) {
-      if (isNaN(Number(dni))) {
-        return res.status(400).json({ message: 'El DNI debe contener solo números.' });
-      }
-    }
-
+    // Validaciones movidas al middleware
     const item = await alumnoService.update(req.params.id, req.body);
     if (!item) {
-      return res.status(404).json({ message: 'Alumno no encontrado para actualizar.' });
+      return error(res, 'Alumno no encontrado para actualizar.', 404);
     }
-    res.json(item);
+    success(res, item, 'Alumno actualizado correctamente');
   } catch (e) {
-    if (e.code === 'ER_DUP_ENTRY' || e.name === 'SequelizeUniqueConstraintError' || e.code === 11000) {
-      return res.status(400).json({ message: 'El DNI ingresado ya le pertenece a otro alumno.' });
+    if (e.code === 11000) {
+      return error(res, 'El DNI ingresado ya le pertenece a otro alumno.', 400);
     }
     next(e);
   }
@@ -85,7 +60,7 @@ const update = async (req, res, next) => {
 const remove = async (req, res, next) => {
   try {
     await alumnoService.remove(req.params.id);
-    res.status(204).send();
+    success(res, null, 'Alumno eliminado correctamente', 204);
   } catch (e) {
     next(e);
   }
@@ -95,15 +70,8 @@ const remove = async (req, res, next) => {
 const inscribirMateria = async (req, res, next) => {
   try {
     const { idAlumno, idMateria } = req.params;
-    if (!idAlumno || !idMateria) {
-      return res.status(400).json({ message: 'El ID de alumno y el ID de materia son requeridos.' });
-    }
-
     const alumno = await alumnoService.inscribirMateria(idAlumno, idMateria);
-    res.status(200).json({
-      message: 'Alumno inscrito correctamente',
-      alumno
-    });
+    success(res, alumno, 'Alumno inscrito correctamente');
   } catch (e) {
     next(e);
   }
@@ -112,11 +80,8 @@ const inscribirMateria = async (req, res, next) => {
 // Obtener boletín del alumno
 const getBoletin = async (req, res, next) => {
   try {
-    if (!req.params.idAlumno) {
-      return res.status(400).json({ message: 'El ID del alumno es requerido.' });
-    }
     const boletin = await alumnoService.getBoletin(req.params.idAlumno);
-    res.json(boletin);
+    success(res, boletin, 'Boletín obtenido');
   } catch (e) {
     next(e);
   }
@@ -125,11 +90,8 @@ const getBoletin = async (req, res, next) => {
 // Obtener promedio general del alumno
 const getPromedioGeneral = async (req, res, next) => {
   try {
-    if (!req.params.idAlumno) {
-      return res.status(400).json({ message: 'El ID del alumno es requerido.' });
-    }
     const result = await alumnoService.getPromedioGeneral(req.params.idAlumno);
-    res.json(result);
+    success(res, result, 'Promedio calculado');
   } catch (e) {
     next(e);
   }
